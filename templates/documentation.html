@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Documentation · CompressX{% endblock %}
+{% block content %}
+<section class="page documentation">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Technical Reference</p>
+            <h1>How CompressX Works</h1>
+            <p class="page-subtitle">Architecture, deterministic Huffman tree construction, and the binary <code>.cxh</code> container specification.</p>
+        </div>
+        <a class="button secondary" href="/compressor">Try in Compressor</a>
+    </header>
+
+    <div class="docs-grid">
+        <section class="panel">
+            <h2>1. Greedy Huffman Coding</h2>
+            <p>Input text is split into Python Unicode code points and counted in a frequency map. Each unique symbol becomes a leaf node inserted into a custom binary Min-Heap.</p>
+            <p>At every iteration, the two nodes with the smallest frequencies (tie-broken deterministically by insertion order) are extracted and merged under a new internal node until a single root remains.</p>
+        </section>
+
+        <section class="panel">
+            <h2>2. Prefix-Free Code Assignment</h2>
+            <p>Traversing from root to leaf assigns <code>0</code> for every left edge and <code>1</code> for every right edge. Because all symbols sit at leaves, no codeword is ever a prefix of another.</p>
+            <p>For single-symbol inputs (e.g., <code>AAAAA</code>), CompressX assigns <code>0</code> to that symbol so every occurrence encodes cleanly in 1 bit.</p>
+        </section>
+
+        <section class="panel docs-full">
+            <h2>3. Binary <code>.cxh</code> Container Format</h2>
+            <p>Every compressed file is self-describing and verified with a CRC32 checksum over the header metadata and packed payload.</p>
+            <div class="scroll-table" style="margin-top: 14px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Size</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Magic</td><td>3 bytes</td><td>ASCII <code>CXH</code> signature</td></tr>
+                        <tr><td>Version &amp; Flags</td><td>2 bytes</td><td>Format version (<code>1</code>) and UTF-8 encoding flags</td></tr>
+                        <tr><td>Symbol Counts</td><td>8 bytes</td><td>Unique symbol count &amp; original code-point length</td></tr>
+                        <tr><td>Frequency Table</td><td>Variable</td><td>UTF-8 code point + occurrence count pairs for tree reconstruction</td></tr>
+                        <tr><td>Bit Length &amp; Padding</td><td>5 bytes</td><td>Exact payload bit count and trailing zero-padding bits (0–7)</td></tr>
+                        <tr><td>CRC32 Checksum</td><td>4 bytes</td><td>Integrity verification rejecting truncated or tampered files</td></tr>
+                        <tr><td>Packed Payload</td><td>Variable</td><td>MSB-first packed Huffman bitstream</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>4. Time &amp; Space Complexity</h2>
+            <div class="scroll-table" style="margin-top: 12px;">
+                <table>
+                    <thead>
+                        <tr><th>Stage</th><th>Complexity</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Frequency counting</td><td>O(n)</td></tr>
+                        <tr><td>Min-Heap tree construction</td><td>O(k log k)</td></tr>
+                        <tr><td>Bitstring encoding</td><td>O(n + output bits)</td></tr>
+                        <tr><td>Bitstream decoding</td><td>O(payload bits)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>5. Unicode Assumptions</h2>
+            <p>CompressX treats each Python Unicode code point as an atomic symbol. Multi-byte characters (such as Bangla script) round-trip losslessly.</p>
+            <p>Note that small inputs may have a larger <code>.cxh</code> file than the raw text because the container stores the frequency table and CRC32 header—overhead amortizes quickly on larger texts.</p>
+        </section>
+    </div>
+</section>
+{% endblock %}

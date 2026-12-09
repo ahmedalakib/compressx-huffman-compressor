@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Tree Visualizer · CompressX{% endblock %}
+{% block content %}
+<section class="page">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Greedy construction</p>
+            <h1>Huffman Tree Visualizer</h1>
+            <p class="page-subtitle">Step through how the binary Min-Heap extracts and merges the lowest-frequency subtrees into a prefix-free tree.</p>
+        </div>
+    </header>
+
+    <section class="panel">
+        <div class="chip-group" aria-label="Sample text presets">
+            <span class="chip-label">Samples:</span>
+            <button class="chip viz-preset" type="button" data-sample="BANANA">BANANA</button>
+            <button class="chip viz-preset" type="button" data-sample="MISSISSIPPI">MISSISSIPPI</button>
+            <button class="chip viz-preset" type="button" data-sample="ABRACADABRA">ABRACADABRA</button>
+            <button class="chip viz-preset" type="button" data-sample="বাংলা">বাংলা</button>
+        </div>
+
+        <label for="visualizer-input">Sample text</label>
+        <textarea id="visualizer-input" rows="3" placeholder="Enter text to visualize…">BANANA</textarea>
+
+        <div class="toolbar">
+            <button id="visualize-button" class="button primary" type="button">Build Tree</button>
+            <button id="zoom-reset" class="button secondary" type="button">Reset Zoom</button>
+        </div>
+
+        <div class="visualizer-controls">
+            <div class="playback">
+                <button id="step-back" type="button">Previous</button>
+                <button id="play-toggle" type="button">Play</button>
+                <button id="step-forward" type="button">Next</button>
+                <button id="reset-tree" type="button">Reset</button>
+            </div>
+            <div class="step-progress-wrap">
+                <div id="merge-status" class="merge-status-text" role="status">Ready to build tree.</div>
+                <div class="step-progress-track">
+                    <div id="step-progress-fill" class="step-progress-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tree-canvas-wrap">
+            <div id="tree-canvas" class="tree-canvas"></div>
+            <div id="tree-tooltip" class="tree-tooltip" role="tooltip"></div>
+        </div>
+
+        <div class="tree-legend" aria-label="Tree legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#7667f5;"></span> Leaf (symbol)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#21c9c3;"></span> Active merge step</span>
+            <span class="legend-item"><span class="legend-dot" style="background:rgba(148,163,219,0.35);"></span> Pending future merge</span>
+            <span class="legend-item">Edges: <code>0</code> left · <code>1</code> right · Scroll to zoom, drag to pan</span>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Generated Prefix-Free Codes</h2>
+        </div>
+        <div id="viz-codes-table" class="scroll-table">
+            <div class="empty-state">Build a tree to inspect generated codes.</div>
+        </div>
+    </section>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="{{ url_for('static', filename='js/visualizer.js') }}"></script>
+{% endblock %}

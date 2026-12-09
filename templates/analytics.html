@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Analytics · CompressX{% endblock %}
+{% block content %}
+<section class="page">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Measurements</p>
+            <h1>Compression Analytics</h1>
+            <p class="page-subtitle">Compare raw Huffman payload efficiency against full <code>.cxh</code> container size across your saved jobs.</p>
+        </div>
+        <a class="button primary" href="/compressor">Run New Job</a>
+    </header>
+
+    <div id="analytics-content" class="metric-grid">
+        <article class="metric"><span>Best payload savings</span><strong>—</strong></article>
+        <article class="metric"><span>Avg. payload ratio</span><strong>—</strong></article>
+        <article class="metric"><span>Avg. file ratio</span><strong>—</strong></article>
+        <article class="metric"><span>Symbols processed</span><strong>—</strong></article>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Payload vs Original Size (Recent Jobs)</h2>
+            <span class="badge badge-accent">Lower ratio = better compression</span>
+        </div>
+        <div id="analytics-chart" class="empty-state">Loading chart…</div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Recent compression metrics</h2>
+        </div>
+        <div id="analytics-history" class="empty-state">Loading metrics…</div>
+    </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

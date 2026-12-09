@@ -1,0 +1,267 @@
+(function () {
+    let events = [];
+    let codes = {};
+    let step = 0;
+    let timer = null;
+    let svgRef = null;
+    let zoomBehavior = null;
+    let nodeSelection = null;
+    let linkSelection = null;
+
+    function escapeHtml(value) {
+        return window.CompressX
+            ? window.CompressX.escapeHtml(value)
+            : String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
+    }
+
+    function formatSymbol(symbol) {
+        if (symbol === null) return "∑";
+        if (symbol === " ") return "SP";
+        if (symbol === "\n") return "NL";
+        if (symbol === "\t") return "TAB";
+        return symbol;
+    }
+
+    function renderCodesTable(codeMap) {
+        const container = document.getElementById("viz-codes-table");
+        if (!container) return;
+        const entries = Object.entries(codeMap || {}).sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0]));
+        if (!entries.length) {
+            container.innerHTML = '<div class="empty-state">No codes for empty input.</div>';
+            return;
+        }
+        const rows = entries
+            .map(([sym, code]) => `<tr><td>${escapeHtml(sym === " " ? "Space (␣)" : sym === "\n" ? "Newline (↵)" : sym)}</td><td><span class="code-pill">${escapeHtml(code)}</span></td><td>${code.length} bits</td></tr>`)
+            .join("");
+        container.innerHTML = `<table><thead><tr><th>Symbol</th><th>Huffman Code</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    function renderTree(root) {
+        const canvas = document.getElementById("tree-canvas");
+        const tooltip = document.getElementById("tree-tooltip");
+        canvas.replaceChildren();
+        nodeSelection = null;
+        linkSelection = null;
+        svgRef = null;
+
+        if (!root) {
+            canvas.innerHTML = '<div class="empty-state">No tree for empty input.</div>';
+            return;
+        }
+        if (!window.d3) {
+            canvas.innerHTML = `<pre>${escapeHtml(JSON.stringify(root, null, 2))}</pre>`;
+            return;
+        }
+
+        const width = Math.max(canvas.clientWidth, 340);
+        const height = 500;
+        const svg = d3.select(canvas)
+            .append("svg")
+            .attr("width", "100%")
+            .attr("height", height)
+            .attr("viewBox", `0 0 ${width} ${height}`);
+
+        const g = svg.append("g");
+        zoomBehavior = d3.zoom()
+            .scaleExtent([0.45, 2.5])
+            .on("zoom", (event) => g.attr("transform", event.transform));
+        svg.call(zoomBehavior);
+        svg.call(zoomBehavior.transform, d3.zoomIdentity.translate(40, 44));
+        svgRef = svg;
+
+        const hierarchy = d3.hierarchy(root, (node) => [node.left, node.right].filter(Boolean));
+        const layout = d3.tree().size([Math.max(width - 80, 240), height - 96]);
+        layout(hierarchy);
+
+        const linkGroup = g.append("g");
+        linkSelection = linkGroup.selectAll("path")
+            .data(hierarchy.links())
+            .join("path")
+            .attr("d", d3.linkVertical().x((d) => d.x).y((d) => d.y))
+            .attr("fill", "none")
+            .attr("stroke", "#21c9c3")
+            .attr("stroke-width", 2)
+            .attr("stroke-opacity", 0.55);
+
+        linkGroup.selectAll("text.edge")
+            .data(hierarchy.links())
+            .join("text")
+            .attr("class", "edge")
+            .attr("x", (d) => (d.source.x + d.target.x) / 2 + (d.target === d.source.right ? 9 : -9))
+            .attr("y", (d) => (d.source.y + d.target.y) / 2)
+            .attr("fill", "#cbd5f5")
+            .attr("font-size", "12px")
+            .attr("font-family", "JetBrains Mono, monospace")
+            .attr("text-anchor", "middle")
+            .text((d) => (d.target === d.source.right ? "1" : "0"));
+
+        nodeSelection = g.selectAll("g.node")
+            .data(hierarchy.descendants())
+            .join("g")
+            .attr("class", "node")
+            .attr("transform", (d) => `translate(${d.x},${d.y})`)
+            .style("cursor", "pointer");
+
+        nodeSelection.append("circle")
+            .attr("r", 24)
+            .attr("fill", (d) => (d.data.symbol === null ? "#121a30" : "#1c2547"))
+            .attr("stroke", (d) => (d.data.symbol === null ? "#21c9c3" : "#7667f5"))
+            .attr("stroke-width", 2.2);
+
+        nodeSelection.append("text")
+            .attr("text-anchor", "middle")
+            .attr("dy", "-0.12em")
+            .attr("fill", "#ffffff")
+            .attr("font-weight", "700")
+            .attr("font-size", "13px")
+            .text((d) => formatSymbol(d.data.symbol));
+
+        nodeSelection.append("text")
+            .attr("text-anchor", "middle")
+            .attr("dy", "1.22em")
+            .attr("fill", "#21c9c3")
+            .attr("font-size", "11px")
+            .attr("font-family", "JetBrains Mono, monospace")
+            .text((d) => d.data.frequency);
+
+        nodeSelection
+            .on("mouseenter", (event, d) => {
+                if (!tooltip) return;
+                const sym = d.data.symbol;
+                const label = sym === null ? "Internal Merge Node (∑)" : `Symbol: ${formatSymbol(sym)}`;
+                const codeInfo = sym !== null && codes[sym] ? `<br>Code: <code>${escapeHtml(codes[sym])}</code>` : "";
+                tooltip.innerHTML = `<strong>${escapeHtml(label)}</strong><br>Frequency: ${d.data.frequency}${codeInfo}`;
+                tooltip.style.opacity = "1";
+                const rect = canvas.getBoundingClientRect();
+                tooltip.style.left = `${event.clientX - rect.left + 12}px`;
+                tooltip.style.top = `${event.clientY - rect.top - 10}px`;
+            })
+            .on("mouseleave", () => {
+                if (tooltip) tooltip.style.opacity = "0";
+            });
+    }
+
+    function updateTreeHighlights() {
+        if (!nodeSelection || !linkSelection) return;
+        const revealedOrders = new Set();
+        for (let i = 0; i < step; i += 1) {
+            const ev = events[i];
+            if (ev.parent) revealedOrders.add(ev.parent.order);
+            if (ev.left) revealedOrders.add(ev.left.order);
+            if (ev.right) revealedOrders.add(ev.right.order);
+        }
+
+        const activeEvent = step > 0 ? events[step - 1] : null;
+        const activeOrders = new Set();
+        if (activeEvent) {
+            if (activeEvent.parent) activeOrders.add(activeEvent.parent.order);
+            if (activeEvent.left) activeOrders.add(activeEvent.left.order);
+            if (activeEvent.right) activeOrders.add(activeEvent.right.order);
+        }
+
+        nodeSelection.transition().duration(180).style("opacity", (d) => {
+            if (step === events.length || d.data.symbol !== null) return 1;
+            return revealedOrders.has(d.data.order) ? 1 : 0.25;
+        });
+
+        nodeSelection.select("circle").transition().duration(180)
+            .attr("stroke", (d) => {
+                if (activeOrders.has(d.data.order)) return "#21c9c3";
+                return d.data.symbol === null ? "#5b6ea8" : "#7667f5";
+            })
+            .attr("stroke-width", (d) => (activeOrders.has(d.data.order) ? 3.5 : 2.2));
+
+        linkSelection.transition().duration(180)
+            .attr("stroke-opacity", (d) => {
+                if (activeEvent && activeEvent.parent && d.source.data.order === activeEvent.parent.order) return 0.95;
+                if (step === events.length || revealedOrders.has(d.source.data.order)) return 0.55;
+                return 0.14;
+            })
+            .attr("stroke-width", (d) => (activeEvent && activeEvent.parent && d.source.data.order === activeEvent.parent.order ? 3 : 1.8));
+    }
+
+    function showStep(index) {
+        step = Math.max(0, Math.min(index, events.length));
+        const status = document.getElementById("merge-status");
+        const fill = document.getElementById("step-progress-fill");
+        const pct = events.length ? Math.round((step / events.length) * 100) : 100;
+        if (fill) fill.style.width = `${pct}%`;
+
+        if (events.length === 0) {
+            status.textContent = "Single or empty symbol — no merges needed.";
+        } else if (step === 0) {
+            status.textContent = `Ready (0/${events.length}): one leaf node created for each unique symbol.`;
+        } else {
+            const ev = events[step - 1];
+            const leftName = formatSymbol(ev.left_symbol);
+            const rightName = formatSymbol(ev.right_symbol);
+            status.textContent = `Step ${step}/${events.length}: merged ${leftName} (${ev.left_frequency}) + ${rightName} (${ev.right_frequency}) → ${ev.merged_frequency}`;
+        }
+
+        document.getElementById("step-back").disabled = step <= 0;
+        document.getElementById("step-forward").disabled = step >= events.length;
+        updateTreeHighlights();
+    }
+
+    function stopTimer() {
+        if (timer) clearInterval(timer);
+        timer = null;
+        document.getElementById("play-toggle").textContent = "Play";
+    }
+
+    async function buildVisualization() {
+        stopTimer();
+        const text = document.getElementById("visualizer-input").value;
+        const response = await fetch("/api/visualize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            document.getElementById("merge-status").textContent = data.error || "Failed to visualize";
+            return;
+        }
+        events = data.merge_events || [];
+        codes = data.codes || {};
+        step = events.length;
+        renderTree(data.tree);
+        renderCodesTable(codes);
+        showStep(events.length);
+    }
+
+    document.getElementById("visualize-button").addEventListener("click", buildVisualization);
+    document.getElementById("step-forward").addEventListener("click", () => { stopTimer(); showStep(step + 1); });
+    document.getElementById("step-back").addEventListener("click", () => { stopTimer(); showStep(step - 1); });
+    document.getElementById("reset-tree").addEventListener("click", () => { stopTimer(); showStep(0); });
+    document.getElementById("zoom-reset").addEventListener("click", () => {
+        if (svgRef && zoomBehavior) {
+            svgRef.transition().duration(250).call(zoomBehavior.transform, d3.zoomIdentity.translate(40, 44));
+        }
+    });
+
+    document.getElementById("play-toggle").addEventListener("click", (event) => {
+        if (timer) {
+            stopTimer();
+            return;
+        }
+        if (step >= events.length) showStep(0);
+        event.currentTarget.textContent = "Pause";
+        timer = setInterval(() => {
+            if (step >= events.length) {
+                stopTimer();
+                return;
+            }
+            showStep(step + 1);
+        }, 850);
+    });
+
+    document.querySelectorAll(".viz-preset").forEach((chip) => {
+        chip.addEventListener("click", () => {
+            document.getElementById("visualizer-input").value = chip.getAttribute("data-sample") || "";
+            buildVisualization();
+        });
+    });
+
+    buildVisualization();
+})();

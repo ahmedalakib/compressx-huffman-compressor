@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Compressor · CompressX{% endblock %}
+{% block content %}
+<section class="page">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Workspace</p>
+            <h1>Huffman Compressor</h1>
+            <p class="page-subtitle">Analyze symbol frequencies, inspect prefix-free bitstreams, and generate verifiable <code>.cxh</code> archives.</p>
+        </div>
+        <a id="download-link" class="button primary" hidden>Download .cxh</a>
+    </header>
+
+    <div class="workspace-grid">
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Input Text</h2>
+                <button id="clear-input-button" class="btn-sm secondary" type="button">Clear</button>
+            </div>
+
+            <div class="chip-group" aria-label="Sample text presets">
+                <span class="chip-label">Samples:</span>
+                <button class="chip preset-chip" type="button" data-sample="BANANA">BANANA</button>
+                <button class="chip preset-chip" type="button" data-sample="MISSISSIPPI RIVER">MISSISSIPPI</button>
+                <button class="chip preset-chip" type="button" data-sample="বাংলা ভাষা ও ইউনিকোড">বাংলা (Bangla)</button>
+                <button class="chip preset-chip" type="button" data-sample="Lossless Huffman coding works on ASCII, accented text (café), and emoji 😀🚀✨!">Unicode &amp; Emoji</button>
+            </div>
+
+            <label for="text-input">Source text (Ctrl+Enter to compress)</label>
+            <textarea id="text-input" rows="9" placeholder="Enter or paste text to analyze and compress…"></textarea>
+            <div class="input-meta">
+                <span id="input-counter">0 chars · 0 UTF-8 bytes</span>
+                <span id="active-filename" class="badge badge-neutral">compressx.txt</span>
+            </div>
+
+            <label class="dropzone" id="txt-dropzone" for="text-upload">
+                <strong>Drop a .txt file here or click to browse</strong>
+                <small>UTF-8 plain text files supported</small>
+            </label>
+            <input id="text-upload" type="file" accept=".txt,text/plain">
+
+            <div class="toolbar">
+                <button id="analyze-button" class="button secondary" type="button">Analyze Only</button>
+                <button id="compress-button" class="button primary" type="button">Compress &amp; Generate .cxh</button>
+            </div>
+            <div id="action-status" class="status-bar" role="status" aria-live="polite"></div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>Compression Results</h2>
+                <span id="savings-badge" class="badge badge-neutral">Waiting for input</span>
+            </div>
+
+            <div class="result-metrics">
+                <article><span>Original</span><strong id="original-size">—</strong></article>
+                <article><span>Payload</span><strong id="payload-size">—</strong></article>
+                <article><span>Full .cxh</span><strong id="container-size">—</strong></article>
+            </div>
+
+            <div class="tables-split">
+                <div>
+                    <h3>Character frequencies</h3>
+                    <div id="frequency-table" class="scroll-table">
+                        <div class="empty-state">Run Analyze or Compress to view symbol frequencies.</div>
+                    </div>
+                </div>
+                <div>
+                    <h3>Huffman codes</h3>
+                    <div id="code-table" class="scroll-table">
+                        <div class="empty-state">Prefix-free codes will appear here.</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3>
+                <span>Encoded bitstream <span id="bit-length"></span></span>
+                <button id="copy-bits-button" class="btn-sm secondary" type="button" disabled>Copy bits</button>
+            </h3>
+            <textarea id="encoded-output" rows="4" readonly placeholder="Encoded 0/1 bitstream will appear here…"></textarea>
+
+            <h3>Round-trip verification</h3>
+            <div id="decode-result" class="output-box">
+                <span class="badge badge-neutral">Not run yet</span>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Independent <code>.cxh</code> Decompression</h2>
+            <span class="badge badge-accent">CRC32 Verified</span>
+        </div>
+        <label class="dropzone" id="cxh-dropzone" for="cxh-upload">
+            <strong>Drop a .cxh file here or click to upload</strong>
+            <small>Rebuilds the Huffman tree from the file header and verifies payload integrity</small>
+        </label>
+        <input id="cxh-upload" type="file" accept=".cxh,application/octet-stream">
+        <div id="decompress-result" style="margin-top: 14px;"></div>
+    </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/compressor.js') }}"></script>{% endblock %}

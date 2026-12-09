@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · CompressX{% endblock %}
+{% block content %}
+<section class="page">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Overview</p>
+            <h1>Dashboard</h1>
+            <p class="page-subtitle">Track compression throughput, container overhead, and recent <code>.cxh</code> jobs.</p>
+        </div>
+        <div class="hero-actions">
+            <a class="button primary" href="/compressor">New Compression</a>
+            <a class="button secondary" href="/visualizer">Open Visualizer</a>
+        </div>
+    </header>
+
+    <div id="dashboard-metrics" class="metric-grid">
+        <article class="metric">
+            <span>Total jobs</span>
+            <strong id="metric-jobs">—</strong>
+            <small>Recorded in SQLite</small>
+        </article>
+        <article class="metric">
+            <span>Original data</span>
+            <strong id="metric-original">—</strong>
+            <small>Recent jobs input</small>
+        </article>
+        <article class="metric">
+            <span>CXH output</span>
+            <strong id="metric-container">—</strong>
+            <small>Header + packed payload</small>
+        </article>
+        <article class="metric">
+            <span>Avg. file savings</span>
+            <strong id="metric-saved">—</strong>
+            <small>Full container vs original</small>
+        </article>
+    </div>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Recent activity</h2>
+            <a class="btn-sm secondary" href="/history">View all history</a>
+        </div>
+        <div id="recent-history" class="empty-state">Loading history…</div>
+    </section>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-grid">
+        <div>
+            <div class="hero-badge"><span class="dot"></span> Lossless Huffman Engine · v1.0</div>
+            <h1>Compress Smarter. <span class="text-gradient">Understand Deeper.</span></h1>
+            <p class="hero-lead">
+                Inspect Unicode symbol frequencies, step through deterministic Min-Heap tree construction,
+                and package payloads into verifiable <code>.cxh</code> binary files with CRC32 integrity.
+            </p>
+            <div class="hero-actions">
+                <a class="button primary" href="/compressor">Start Compressing</a>
+                <a class="button secondary" href="/visualizer">Explore Tree Visualizer</a>
+            </div>
+        </div>
+        <aside class="hero-showcase" aria-label="Example Huffman encoding preview">
+            <div class="showcase-bar">
+                <span class="window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                <span>Live Example · "BANANA"</span>
+                <span class="badge badge-success">Round-trip OK</span>
+            </div>
+            <div class="showcase-body">
+                <div class="showcase-row">
+                    <span>Input (UTF-8)</span>
+                    <code>6 chars · 48 bits</code>
+                </div>
+                <div class="showcase-codes">
+                    <div class="showcase-code-item"><strong>A (3)</strong><span>0</span></div>
+                    <div class="showcase-code-item"><strong>N (2)</strong><span>11</span></div>
+                    <div class="showcase-code-item"><strong>B (1)</strong><span>10</span></div>
+                </div>
+                <div class="showcase-bits">
+                    <small>Prefix-free payload · 9 bits (81.25% payload savings)</small>
+                    10 0 11 0 11 0
+                </div>
+                <div class="showcase-row">
+                    <span>Container Output</span>
+                    <span class="badge badge-accent">compressx.cxh · CRC32</span>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <div class="feature-grid">
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <h2>Custom Binary Min-Heap</h2>
+            <p>Deterministic greedy extraction implemented from scratch without relying on hidden standard library heap abstractions.</p>
+        </article>
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            </div>
+            <h2>Unicode-Safe Symbols</h2>
+            <p>Exact code-point round-trip encoding and decoding across ASCII, Bangla, accented scripts, and multi-byte emoji.</p>
+        </article>
+        <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+            </div>
+            <h2>Self-Contained .cxh Format</h2>
+            <p>Binary container storing magic header, frequency table, bit padding, packed payload, and CRC32 verification.</p>
+        </article>
+    </div>
+
+    <section class="pipeline-section" aria-label="Compression pipeline">
+        <h2>How the Compression Pipeline Works</h2>
+        <div class="pipeline-steps">
+            <div class="pipeline-step">
+                <span class="step-num">01 / COUNT</span>
+                <h3>Frequency Table</h3>
+                <p>Scans UTF-8 text in O(n) to tally exact Unicode code-point occurrences.</p>
+            </div>
+            <div class="pipeline-step">
+                <span class="step-num">02 / BUILD</span>
+                <h3>Min-Heap Merging</h3>
+                <p>Repeatedly merges the two lowest-frequency subtrees with deterministic tie-breaking.</p>
+            </div>
+            <div class="pipeline-step">
+                <span class="step-num">03 / ENCODE</span>
+                <h3>Prefix-Free Bits</h3>
+                <p>Assigns 0 for left edges and 1 for right edges so no code is a prefix of another.</p>
+            </div>
+            <div class="pipeline-step">
+                <span class="step-num">04 / PACKAGE</span>
+                <h3>.cxh Container</h3>
+                <p>Packs bits MSB-first with header metadata and CRC32 for standalone decompression.</p>
+            </div>
+        </div>
+    </section>
+</section>
+{% endblock %}
