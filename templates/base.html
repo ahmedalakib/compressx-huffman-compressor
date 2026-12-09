@@ -1,29 +1,35 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="CompressX — Deterministic Huffman lossless text compression, interactive tree visualizer, and independent .cxh binary container.">
+    <meta name="description" content="CompressX — Deterministic Huffman lossless text and binary compression, interactive D3 tree visualizer, and compact .cxh v2 container.">
+    <meta property="og:title" content="{% block og_title %}CompressX · Lossless Huffman Compression{% endblock %}">
+    <meta property="og:description" content="Inspect symbol frequencies, step through deterministic Min-Heap tree construction, and package payloads into verifiable .cxh v2 files.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CompressX">
     <title>{% block title %}CompressX · Lossless Huffman Compression{% endblock %}</title>
+    <script>
+        (function () {
+            var saved = localStorage.getItem("compressx-theme");
+            var theme = saved || (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+            document.documentElement.setAttribute("data-theme", theme);
+        })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/compressx-logo.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/fonts.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="ambient-bg" aria-hidden="true"></div>
-    <header class="site-header">
+    <header class="site-header" id="site-header">
         <nav class="topnav" aria-label="Primary navigation">
             <a class="brand" href="/">
                 <img class="brand-logo" src="{{ url_for('static', filename='assets/compressx-logo.svg') }}" alt="" width="42" height="42">
                 <span>Compress<span class="brand-accent">X</span></span>
             </a>
-            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                    <line x1="3" y1="6" x2="21" y2="6"></line>
-                    <line x1="3" y1="12" x2="21" y2="12"></line>
-                    <line x1="3" y1="18" x2="21" y2="18"></line>
-                </svg>
-            </button>
+
             <div class="nav-links" id="nav-links">
                 <a href="/dashboard" class="{% if request.path == '/dashboard' %}active{% endif %}">Dashboard</a>
                 <a href="/compressor" class="{% if request.path in ['/compressor', '/encoding'] %}active{% endif %}">Compressor</a>
@@ -32,25 +38,44 @@
                 <a href="/history" class="{% if request.path == '/history' %}active{% endif %}">History</a>
                 <a href="/documentation" class="{% if request.path == '/documentation' %}active{% endif %}">Docs</a>
             </div>
+
+            <div class="nav-actions">
+                <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle color theme" title="Toggle light/dark theme">
+                    <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                    </svg>
+                    <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                </button>
+                <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links" aria-label="Toggle navigation menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
         </nav>
     </header>
-    <main>{% block content %}{% endblock %}</main>
+    <main id="main-content">{% block content %}{% endblock %}</main>
     <footer class="site-footer">
         <div class="footer-inner">
             <div class="footer-brand">
                 <strong>CompressX</strong>
-                <span>Deterministic Unicode Huffman Compression &amp; <code>.cxh</code> Container</span>
-                <span>· &copy; 2026 Ahmed Al Akib</span>
+                <span class="badge badge-neutral">v2.0</span>
+                <span>&copy; 2026 Ahmed Al Akib</span>
             </div>
             <div class="footer-links">
                 <a href="/compressor">Compressor</a>
                 <a href="/visualizer">Visualizer</a>
-                <a href="/analytics">Analytics</a>
-                <a href="/documentation">Documentation</a>
+                <a href="/documentation">Docs</a>
+                <a href="https://github.com/your-username/compressx" target="_blank" rel="noopener noreferrer">GitHub</a>
             </div>
         </div>
     </footer>
-    <div id="toast-region" class="toast-region" aria-live="polite"></div>
+    <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     {% block scripts %}{% endblock %}
 </body>

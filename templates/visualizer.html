@@ -8,9 +8,14 @@
             <h1>Huffman Tree Visualizer</h1>
             <p class="page-subtitle">Step through how the binary Min-Heap extracts and merges the lowest-frequency subtrees into a prefix-free tree.</p>
         </div>
+        <div class="playback">
+            <button id="export-svg-btn" class="button secondary" type="button">Export SVG</button>
+            <button id="export-png-btn" class="button secondary" type="button">Export PNG</button>
+            <button id="fullscreen-btn" class="button secondary" type="button" aria-label="Toggle fullscreen">Fullscreen</button>
+        </div>
     </header>
 
-    <section class="panel">
+    <section class="panel" id="visualizer-panel">
         <div class="chip-group" aria-label="Sample text presets">
             <span class="chip-label">Samples:</span>
             <button class="chip viz-preset" type="button" data-sample="BANANA">BANANA</button>
@@ -29,35 +34,45 @@
 
         <div class="visualizer-controls">
             <div class="playback">
-                <button id="step-back" type="button">Previous</button>
+                <button id="step-back" type="button" aria-label="Previous merge step">Previous</button>
                 <button id="play-toggle" type="button">Play</button>
-                <button id="step-forward" type="button">Next</button>
+                <button id="step-forward" type="button" aria-label="Next merge step">Next</button>
                 <button id="reset-tree" type="button">Reset</button>
             </div>
-            <div class="step-progress-wrap">
-                <div id="merge-status" class="merge-status-text" role="status">Ready to build tree.</div>
-                <div class="step-progress-track">
-                    <div id="step-progress-fill" class="step-progress-fill"></div>
-                </div>
+            <div class="scrubber-group">
+                <label for="step-scrubber" style="margin:0;">Step</label>
+                <input id="step-scrubber" type="range" min="0" max="0" value="0" aria-label="Merge step scrubber">
+            </div>
+            <div class="scrubber-group">
+                <label for="speed-slider" style="margin:0;">Speed <span id="speed-label" class="tabular">1.0x</span></label>
+                <input id="speed-slider" type="range" min="0.5" max="3" step="0.5" value="1" aria-label="Playback speed">
             </div>
         </div>
+        <div id="merge-status" class="status-bar" role="status" style="margin-top:var(--space-2);">Ready to build tree.</div>
 
-        <div class="tree-canvas-wrap">
-            <div id="tree-canvas" class="tree-canvas"></div>
-            <div id="tree-tooltip" class="tree-tooltip" role="tooltip"></div>
+        <div class="viz-grid">
+            <div class="tree-canvas-wrap">
+                <div id="tree-canvas" class="tree-canvas"></div>
+                <div id="tree-tooltip" class="tree-tooltip" role="tooltip"></div>
+            </div>
+            <aside class="panel" style="padding:var(--space-4);margin:0;">
+                <h2 style="font-size:var(--text-base);margin-bottom:var(--space-3);">Symbol Frequencies</h2>
+                <div id="viz-freq-chart" class="chart-list"></div>
+            </aside>
         </div>
 
         <div class="tree-legend" aria-label="Tree legend">
-            <span class="legend-item"><span class="legend-dot" style="background:#7667f5;"></span> Leaf (symbol)</span>
-            <span class="legend-item"><span class="legend-dot" style="background:#21c9c3;"></span> Active merge step</span>
-            <span class="legend-item"><span class="legend-dot" style="background:rgba(148,163,219,0.35);"></span> Pending future merge</span>
-            <span class="legend-item">Edges: <code>0</code> left · <code>1</code> right · Scroll to zoom, drag to pan</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--primary);"></span> Leaf (symbol)</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--accent);"></span> Active merge step</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--warning);"></span> Highlighted code path</span>
+            <span class="legend-item">Edges: <code>0</code> left · <code>1</code> right · Scroll/pinch to zoom, drag to pan</span>
         </div>
     </section>
 
     <section class="panel">
         <div class="panel-header">
             <h2>Generated Prefix-Free Codes</h2>
+            <span class="badge badge-neutral">Hover row to highlight tree path</span>
         </div>
         <div id="viz-codes-table" class="full-table">
             <div class="empty-state">Build a tree to inspect generated codes.</div>

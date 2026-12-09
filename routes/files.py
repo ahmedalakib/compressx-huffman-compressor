@@ -70,15 +70,33 @@ def history():
     per_page = min(max(per_page, 1), 100)
     offset = (page - 1) * per_page
     from flask import current_app
+    storage_folder = current_app.config["INSTANCE_FOLDER"] / "compressed"
     with get_connection(current_app.config["DATABASE_PATH"]) as connection:
         rows = connection.execute(
-            "SELECT * FROM compression_history ORDER BY id DESC LIMIT ? OFFSET ?",
+            """
+            SELECT h.*, f.storage_key
+            FROM compression_history h
+            LEFT JOIN compression_files f ON f.history_id = h.id
+            ORDER BY h.id DESC
+            LIMIT ? OFFSET ?
+            """,
             (per_page, offset),
         ).fetchall()
         total = connection.execute("SELECT COUNT(*) AS count FROM compression_history").fetchone()["count"]
+
+    items = []
+    for row in rows:
+        item = dict(row)
+        key = item.get("storage_key")
+        if key and (storage_folder / key).is_file():
+            item["download_url"] = f"/api/download/{key}"
+        else:
+            item["download_url"] = None
+        items.append(item)
+
     return jsonify({
         "success": True,
-        "items": [dict(row) for row in rows],
+        "items": items,
         "page": page,
         "per_page": per_page,
         "total": total,

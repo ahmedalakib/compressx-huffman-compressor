@@ -123,3 +123,28 @@ def test_raw_file_compress_and_decompress_and_clear_history():
     assert cleared.status_code == 200
     hist = client.get("/api/history").get_json()
     assert hist["total"] == 0
+
+
+def test_custom_404_handlers():
+    app = create_app(TestingConfig)
+    client = app.test_client()
+
+    html_404 = client.get("/this-page-does-not-exist")
+    assert html_404.status_code == 404
+    assert b"Page Not Found" in html_404.data
+
+    api_404 = client.get("/api/this-endpoint-does-not-exist")
+    assert api_404.status_code == 404
+    assert api_404.get_json()["success"] is False
+
+
+def test_logo_asset_and_home_brand():
+    app = create_app(TestingConfig)
+    client = app.test_client()
+
+    logo = client.get("/static/assets/compressx-logo.svg")
+    assert logo.status_code == 200
+    assert logo.mimetype == "image/svg+xml"
+
+    home = client.get("/")
+    assert b"compressx-logo.svg" in home.data

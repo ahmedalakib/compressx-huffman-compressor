@@ -6,7 +6,7 @@
         <div>
             <p class="eyebrow">Saved jobs</p>
             <h1>Compression History</h1>
-            <p class="page-subtitle">Inspect past compression runs, compare ratios, and clean up stored <code>.cxh</code> artifacts.</p>
+            <p class="page-subtitle">Search, sort, download stored <code>.cxh</code> archives, or remove completed jobs.</p>
         </div>
         <a class="button primary" href="/compressor">Compress New Text</a>
     </header>
@@ -19,13 +19,26 @@
                 <button id="clear-history-btn" class="btn-sm danger" type="button">Clear History</button>
             </div>
         </div>
-        <div id="history-table" class="empty-state">Loading history…</div>
+        <div id="history-table">
+            <div class="skeleton" style="margin-bottom:8px;"></div>
+            <div class="skeleton" style="width:88%;margin-bottom:8px;"></div>
+            <div class="skeleton" style="width:70%;"></div>
+        </div>
         <div id="history-pagination" class="pagination" hidden>
             <button id="history-prev" class="btn-sm secondary" type="button">Previous</button>
             <span id="history-page-info">Page 1</span>
             <button id="history-next" class="btn-sm secondary" type="button">Next</button>
         </div>
     </section>
+
+    <dialog id="clear-history-dialog" class="confirm-dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title" style="margin:0 0 var(--space-2);">Clear all compression history?</h2>
+        <p style="margin:0 0 var(--space-4);color:var(--text-muted);">This will permanently delete all saved job records and their stored <code>.cxh</code> files.</p>
+        <div class="playback" style="justify-content:flex-end;">
+            <button id="dialog-cancel-btn" class="button secondary" type="button">Cancel</button>
+            <button id="dialog-confirm-btn" class="button danger" type="button">Yes, Clear All</button>
+        </div>
+    </dialog>
 </section>
 {% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/analytics.js') }}"></script>{% endblock %}

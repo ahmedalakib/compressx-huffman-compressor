@@ -1,4 +1,4 @@
-from flask import Flask
+from flask import Flask, jsonify, render_template, request
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from config import Config, DevelopmentConfig
@@ -22,6 +22,18 @@ def create_app(config_object=None):
     @app.errorhandler(RequestEntityTooLarge)
     def handle_file_too_large(_error):
         return {"success": False, "error": "request exceeds the maximum allowed size"}, 413
+
+    @app.errorhandler(404)
+    def handle_not_found(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"success": False, "error": "endpoint not found"}), 404
+        return render_template("404.html"), 404
+
+    @app.errorhandler(500)
+    def handle_server_error(_error):
+        if request.path.startswith("/api/"):
+            return jsonify({"success": False, "error": "internal server error"}), 500
+        return render_template("500.html"), 500
 
     return app
 

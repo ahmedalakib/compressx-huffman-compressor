@@ -4,11 +4,20 @@
     const downloadLink = document.getElementById("download-link");
     const counter = document.getElementById("input-counter");
     const activeFilenameEl = document.getElementById("active-filename");
+    const activeFilesizeEl = document.getElementById("active-filesize");
+    const removeFileBtn = document.getElementById("remove-file-btn");
     const savingsBadge = document.getElementById("savings-badge");
     const copyBitsBtn = document.getElementById("copy-bits-button");
+    const copyCodesBtn = document.getElementById("copy-codes-button");
+    const codeSearch = document.getElementById("code-search");
     const encodedOutput = document.getElementById("encoded-output");
+    const analyzeBtn = document.getElementById("analyze-button");
+    const compressBtn = document.getElementById("compress-button");
 
     let activeFilename = "compressx.txt";
+    let currentCodes = {};
+    let sortKey = "length";
+    let sortDir = 1;
     const encoder = new TextEncoder();
 
     function escapeHtml(value) {
@@ -24,15 +33,43 @@
         return symbol;
     }
 
+    function setStepper(activeStep) {
+        document.querySelectorAll("#compressor-stepper .step-item").forEach((el) => {
+            const num = Number(el.getAttribute("data-step"));
+            el.classList.toggle("done", num < activeStep);
+            el.classList.toggle("active", num === activeStep);
+        });
+    }
+
+    function setLoading(button, loading, label) {
+        if (!button) return;
+        analyzeBtn.disabled = loading;
+        compressBtn.disabled = loading;
+        if (loading) {
+            button.dataset.origLabel = button.textContent;
+            button.innerHTML = `<span class="spinner" aria-hidden="true"></span><span>${escapeHtml(label)}</span>`;
+        } else if (button.dataset.origLabel) {
+            button.textContent = button.dataset.origLabel;
+        }
+    }
+
     function updateCounter() {
         const val = textInput.value;
         const bytes = encoder.encode(val).length;
         counter.textContent = `${val.length} chars · ${bytes} UTF-8 bytes`;
+        if (val.length > 0) setStepper(1);
     }
 
-    function setFilename(name) {
+    function setFileMeta(name, sizeBytes = null) {
         activeFilename = name || "compressx.txt";
         activeFilenameEl.textContent = activeFilename;
+        if (sizeBytes != null) {
+            activeFilesizeEl.textContent = `(${window.CompressX ? window.CompressX.formatBytes(sizeBytes) : sizeBytes + " B"})`;
+            removeFileBtn.hidden = false;
+        } else {
+            activeFilesizeEl.textContent = "";
+            removeFileBtn.hidden = true;
+        }
     }
 
     function setStatus(message, error = false) {
@@ -60,13 +97,80 @@
         return `<table><thead><tr><th scope="col">Symbol</th><th scope="col">Freq</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
-    function renderCodeTable(codes) {
-        const entries = Object.entries(codes).sort((a, b) => a[1].length - b[1].length || a[0].localeCompare(b[0]));
-        if (!entries.length) return '<div class="empty-state">No codes for empty input.</div>';
+    function renderCodeTable() {
+        const container = document.getElementById("code-table");
+        const q = (codeSearch ? codeSearch.value : "").trim().toLowerCase();
+        let entries = Object.entries(currentCodes || {});
+        if (!entries.length) {
+            container.innerHTML = '<div class="empty-state">No codes for empty input.</div>';
+            copyCodesBtn.disabled = true;
+            return;
+        }
+        copyCodesBtn.disabled = false;
+
+        if (q) {
+            entries = entries.filter(([sym, code]) => formatSymbol(sym).toLowerCase().includes(q) || code.includes(q));
+        }
+
+        entries.sort((a, b) => {
+            if (sortKey === "symbol") return sortDir * a[0].localeCompare(b[0]);
+            if (sortKey === "code") return sortDir * a[1].localeCompare(b[1]);
+            return sortDir * (a[1].length - b[1].length) || a[0].localeCompare(b[0]);
+        });
+
+        if (!entries.length) {
+            container.innerHTML = '<div class="empty-state">No matching symbols.</div>';
+            return;
+        }
+
         const rows = entries
             .map(([sym, code]) => `<tr><td>${escapeHtml(formatSymbol(sym))}</td><td><span class="code-pill">${escapeHtml(code)}</span></td><td>${code.length}</td></tr>`)
             .join("");
-        return `<table><thead><tr><th scope="col">Symbol</th><th scope="col">Code</th><th scope="col">Len</th></tr></thead><tbody>${rows}</tbody></table>`;
+        container.innerHTML = `<table><thead><tr>
+            <th scope="col" data-sort="symbol" tabindex="0">Symbol</th>
+            <th scope="col" data-sort="code" tabindex="0">Code</th>
+            <th scope="col" data-sort="length" tabindex="0">Len</th>
+        </tr></thead><tbody>${rows}</tbody></table>`;
+
+        container.querySelectorAll("th[data-sort]").forEach((th) => {
+            const onSort = () => {
+                const key = th.getAttribute("data-sort");
+                if (sortKey === key) sortDir *= -1;
+                else { sortKey = key; sortDir = 1; }
+                renderCodeTable();
+            };
+            th.addEventListener("click", onSort);
+            th.addEventListener("keydown", (e) => {
+                if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSort(); }
+            });
+        });
+    }
+
+    function updateSizeBars(origBytes, payloadBits, containerBytes) {
+        const wrap = document.getElementById("size-bar-wrap");
+        if (!wrap) return;
+        const origBits = origBytes * 8;
+        if (origBits <= 0) {
+            wrap.hidden = true;
+            return;
+        }
+        wrap.hidden = false;
+        const containerBits = containerBytes != null ? containerBytes * 8 : 0;
+        const maxBits = Math.max(origBits, payloadBits, containerBits, 1);
+
+        document.getElementById("bar-original").style.width = `${Math.max(4, Math.round((origBits / maxBits) * 100))}%`;
+        document.getElementById("bar-original-val").textContent = `${origBytes} B`;
+
+        document.getElementById("bar-payload").style.width = `${Math.max(4, Math.round((payloadBits / maxBits) * 100))}%`;
+        document.getElementById("bar-payload-val").textContent = `${payloadBits} b`;
+
+        if (containerBytes != null) {
+            document.getElementById("bar-container").style.width = `${Math.max(4, Math.round((containerBits / maxBits) * 100))}%`;
+            document.getElementById("bar-container-val").textContent = `${containerBytes} B`;
+        } else {
+            document.getElementById("bar-container").style.width = "0%";
+            document.getElementById("bar-container-val").textContent = "—";
+        }
     }
 
     function renderResult(data, includeDownload) {
@@ -75,18 +179,12 @@
         document.getElementById("container-size").textContent =
             data.container_bits == null ? "Not generated" : `${data.container_bits} bits (${data.container_bytes} B)`;
 
-        const entropyEl = document.getElementById("entropy-metric");
-        const avgBitsEl = document.getElementById("avg-bits-metric");
-        const effEl = document.getElementById("efficiency-metric");
-        const zlibEl = document.getElementById("zlib-gzip-metric");
-        if (entropyEl) entropyEl.textContent = data.shannon_entropy != null ? `${data.shannon_entropy} b/sym` : "—";
-        if (avgBitsEl) avgBitsEl.textContent = data.avg_bits_per_symbol != null ? `${data.avg_bits_per_symbol} b/sym` : "—";
-        if (effEl) effEl.textContent = data.efficiency_percent != null ? `${data.efficiency_percent}%` : "—";
-        if (zlibEl) {
-            zlibEl.textContent = data.zlib_bytes != null
-                ? `${data.zlib_bytes} B / ${data.gzip_bytes} B`
-                : "—";
-        }
+        document.getElementById("entropy-metric").textContent = data.shannon_entropy != null ? `${data.shannon_entropy} b/sym` : "—";
+        document.getElementById("avg-bits-metric").textContent = data.avg_bits_per_symbol != null ? `${data.avg_bits_per_symbol} b/sym` : "—";
+        document.getElementById("efficiency-metric").textContent = data.efficiency_percent != null ? `${data.efficiency_percent}%` : "—";
+        document.getElementById("zlib-gzip-metric").textContent = data.zlib_bytes != null ? `${data.zlib_bytes} B / ${data.gzip_bytes} B` : "—";
+
+        updateSizeBars(data.original_bytes, data.payload_bits, data.container_bytes);
 
         if (data.space_saved_payload_percent != null) {
             const saved = data.space_saved_payload_percent;
@@ -98,7 +196,8 @@
         }
 
         document.getElementById("frequency-table").innerHTML = renderFrequencyTable(data.frequency || {});
-        document.getElementById("code-table").innerHTML = renderCodeTable(data.codes || {});
+        currentCodes = data.codes || {};
+        renderCodeTable();
 
         const fullBits = data.encoded_bits || "";
         copyBitsBtn.disabled = !fullBits;
@@ -107,7 +206,7 @@
             encodedOutput.value = "";
         } else {
             const start = performance.now();
-            const duration = 320;
+            const duration = 260;
             const stepAnim = (now) => {
                 const progress = Math.min(1, (now - start) / duration);
                 const count = Math.max(1, Math.floor(progress * fullBits.length));
@@ -127,12 +226,16 @@
         if (includeDownload && data.download_url) {
             downloadLink.hidden = false;
             downloadLink.href = data.download_url;
+            setStepper(4);
         } else {
             downloadLink.hidden = true;
+            setStepper(3);
         }
     }
 
     async function runAnalyze() {
+        setStepper(2);
+        setLoading(analyzeBtn, true, "Analyzing…");
         setStatus("Analyzing…");
         try {
             const data = await postJson("/api/analyze", { text: textInput.value });
@@ -140,11 +243,15 @@
             setStatus("Analysis complete.");
         } catch (error) {
             setStatus(error.message, true);
+        } finally {
+            setLoading(analyzeBtn, false);
         }
     }
 
     async function runCompress() {
-        setStatus("Compressing & packaging .cxh…");
+        setStepper(3);
+        setLoading(compressBtn, true, "Compressing…");
+        setStatus("Compressing & packaging .cxh v2…");
         try {
             const data = await postJson("/api/compress", {
                 text: textInput.value,
@@ -156,6 +263,8 @@
             if (window.CompressX) window.CompressX.toast("CXH file ready to download", "success");
         } catch (error) {
             setStatus(error.message, true);
+        } finally {
+            setLoading(compressBtn, false);
         }
     }
 
@@ -169,7 +278,7 @@
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Upload failed");
             textInput.value = data.text;
-            setFilename(data.filename || file.name);
+            setFileMeta(data.filename || file.name, file.size);
             updateCounter();
             setStatus(`Loaded ${file.name}.`);
         } catch (error) {
@@ -182,7 +291,7 @@
         const form = new FormData();
         form.append("file", file);
         const result = document.getElementById("decompress-result");
-        result.innerHTML = '<span class="badge badge-neutral">Decompressing…</span>';
+        result.innerHTML = '<span class="badge badge-neutral"><span class="spinner"></span> Decompressing…</span>';
         try {
             const response = await fetch("/api/decompress", { method: "POST", body: form });
             const data = await response.json();
@@ -195,7 +304,7 @@
                 result.innerHTML = `
                     <div class="output-box">
                         <div class="panel-header" style="margin-bottom: 6px;">
-                            <span class="badge badge-success">Valid CXH binary file (${data.original_bytes} B restored)</span>
+                            <span class="badge badge-success">Valid CXH v${data.version} binary file (${data.original_bytes} B)</span>
                             <button id="download-raw-restored-btn" class="btn-sm secondary" type="button">Download Restored File</button>
                         </div>
                         <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Raw binary payload verified with CRC32.</p>
@@ -216,10 +325,10 @@
             result.innerHTML = `
                 <div class="output-box">
                     <div class="panel-header" style="margin-bottom: 6px;">
-                        <span class="badge badge-success">Valid CXH file — CRC32 verified</span>
+                        <span class="badge badge-success">Valid CXH v${data.version} file — CRC32 verified</span>
                         <div class="playback">
                             <button id="copy-restored-btn" class="btn-sm secondary" type="button">Copy text</button>
-                            <button id="download-restored-btn" class="btn-sm secondary" type="button">Save .txt</button>
+                            <button id="download-restored-btn" class="btn-sm secondary" type="button">Download .txt</button>
                         </div>
                     </div>
                     <pre>${escapeHtml(data.text)}</pre>
@@ -284,7 +393,7 @@
     document.querySelectorAll(".preset-chip").forEach((chip) => {
         chip.addEventListener("click", () => {
             textInput.value = chip.getAttribute("data-sample") || "";
-            setFilename("sample.txt");
+            setFileMeta("sample.txt");
             updateCounter();
             runAnalyze();
         });
@@ -292,13 +401,31 @@
 
     document.getElementById("clear-input-button").addEventListener("click", () => {
         textInput.value = "";
-        setFilename("compressx.txt");
+        setFileMeta("compressx.txt");
         updateCounter();
         status.textContent = "";
+        setStepper(1);
     });
+
+    removeFileBtn.addEventListener("click", () => {
+        textInput.value = "";
+        setFileMeta("compressx.txt");
+        updateCounter();
+        status.textContent = "";
+        setStepper(1);
+    });
+
+    if (codeSearch) codeSearch.addEventListener("input", renderCodeTable);
 
     copyBitsBtn.addEventListener("click", () => {
         if (window.CompressX) window.CompressX.copyText(encodedOutput.value, "Bitstream copied");
+    });
+
+    copyCodesBtn.addEventListener("click", () => {
+        const text = Object.entries(currentCodes)
+            .map(([sym, code]) => `${formatSymbol(sym)}\t${code}`)
+            .join("\n");
+        if (window.CompressX) window.CompressX.copyText(text, "Code table copied");
     });
 
     document.getElementById("analyze-button").addEventListener("click", runAnalyze);
@@ -314,19 +441,22 @@
             if (!file) return;
             const form = new FormData();
             form.append("file", file);
+            setStepper(3);
             setStatus(`Compressing ${file.name} as raw bytes…`);
             try {
                 const response = await fetch("/api/compress-file", { method: "POST", body: form });
                 const data = await response.json();
                 if (!response.ok) throw new Error(data.error || "File compression failed");
+                setFileMeta(file.name, file.size);
                 document.getElementById("original-size").textContent = `${data.original_bits} bits (${data.original_bytes} B)`;
                 document.getElementById("payload-size").textContent = `${data.payload_bits} bits`;
                 document.getElementById("container-size").textContent = `${data.container_bits} bits (${data.container_bytes} B)`;
-                const zlibEl = document.getElementById("zlib-gzip-metric");
-                if (zlibEl) zlibEl.textContent = `${data.zlib_bytes} B / ${data.gzip_bytes} B`;
+                document.getElementById("zlib-gzip-metric").textContent = `${data.zlib_bytes} B / ${data.gzip_bytes} B`;
+                updateSizeBars(data.original_bytes, data.payload_bits, data.container_bytes);
                 if (data.download_url) {
                     downloadLink.hidden = false;
                     downloadLink.href = data.download_url;
+                    setStepper(4);
                 }
                 setStatus(`Compressed ${file.name} (${data.original_bytes} B → ${data.container_bytes} B .cxh).`);
                 if (window.CompressX) window.CompressX.toast("Raw file compressed to .cxh", "success");
