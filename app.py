@@ -4,7 +4,7 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from config import Config, DevelopmentConfig
 from database import initialize_database
 from routes.main import main_bp
-from routes.compression import compression_bp
+from routes.compression import cleanup_old_compressed_files, compression_bp
 from routes.files import files_bp
 
 
@@ -13,6 +13,7 @@ def create_app(config_object=None):
     app.config.from_object(config_object or Config)
 
     app.config["INSTANCE_FOLDER"].mkdir(parents=True, exist_ok=True)
+    cleanup_old_compressed_files(app.config["STORAGE_FOLDER"])
     initialize_database(app.config["DATABASE_PATH"])
     app.register_blueprint(main_bp)
     app.register_blueprint(compression_bp)

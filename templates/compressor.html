@@ -42,6 +42,8 @@
             <div class="toolbar">
                 <button id="analyze-button" class="button secondary" type="button">Analyze Only</button>
                 <button id="compress-button" class="button primary" type="button">Compress &amp; Generate .cxh</button>
+                <label class="button secondary" for="raw-file-upload" style="margin-bottom:0;">Compress Any File (Bytes)</label>
+                <input id="raw-file-upload" type="file">
             </div>
             <div id="action-status" class="status-bar" role="status" aria-live="polite"></div>
         </section>
@@ -56,6 +58,13 @@
                 <article><span>Original</span><strong id="original-size">—</strong></article>
                 <article><span>Payload</span><strong id="payload-size">—</strong></article>
                 <article><span>Full .cxh</span><strong id="container-size">—</strong></article>
+            </div>
+
+            <div class="result-metrics" style="margin-top: 12px;">
+                <article><span>Shannon Entropy</span><strong id="entropy-metric">—</strong></article>
+                <article><span>Avg Bits / Symbol</span><strong id="avg-bits-metric">—</strong></article>
+                <article><span>Efficiency</span><strong id="efficiency-metric">—</strong></article>
+                <article><span>zlib / gzip</span><strong id="zlib-gzip-metric">—</strong></article>
             </div>
 
             <div class="tables-split">

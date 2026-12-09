@@ -55,3 +55,71 @@ def test_api_rejects_invalid_upload_type():
         content_type="multipart/form-data",
     )
     assert response.status_code == 400
+
+
+def test_api_rejects_oversized_text_and_corrupt_cxh():
+    app = create_app(TestingConfig)
+    client = app.test_client()
+
+    oversized = "A" * (TestingConfig.MAX_CONTENT_LENGTH + 1)
+    res_big = client.post("/api/compress", json={"text": oversized})
+    assert res_big.status_code == 413
+
+    res_empty_cxh = client.post(
+        "/api/decompress",
+        data={"file": (io.BytesIO(b""), "empty.cxh")},
+        content_type="multipart/form-data",
+    )
+    assert res_empty_cxh.status_code == 400
+    assert "empty" in res_empty_cxh.get_json()["error"].lower()
+
+    res_bad_cxh = client.post(
+        "/api/decompress",
+        data={"file": (io.BytesIO(b"NOTACXHFILE"), "bad.cxh")},
+        content_type="multipart/form-data",
+    )
+    assert res_bad_cxh.status_code == 400
+
+
+def test_config_debug_and_secret_key(monkeypatch):
+    from config import Config, DevelopmentConfig
+    assert Config.DEBUG is False
+    assert TestingConfig.DEBUG is False
+    assert DevelopmentConfig.DEBUG is True
+    app = create_app(Config)
+    assert app.debug is False
+
+
+def test_raw_file_compress_and_decompress_and_clear_history():
+    app = create_app(TestingConfig)
+    client = app.test_client()
+
+    raw_payload = bytes(range(256)) + b"\x00\xff\xfe\x01BANANA"
+    res = client.post(
+        "/api/compress-file",
+        data={"file": (io.BytesIO(raw_payload), "sample.bin")},
+        content_type="multipart/form-data",
+    )
+    assert res.status_code == 200
+    data = res.get_json()
+    assert data["is_raw_bytes"] is True
+    assert data["original_bytes"] == len(raw_payload)
+
+    dl = client.get(data["download_url"])
+    assert dl.status_code == 200
+
+    decomp = client.post(
+        "/api/decompress",
+        data={"file": (io.BytesIO(dl.data), "sample.cxh")},
+        content_type="multipart/form-data",
+    )
+    assert decomp.status_code == 200
+    decomp_data = decomp.get_json()
+    assert decomp_data["is_raw_bytes"] is True
+    import base64
+    assert base64.b64decode(decomp_data["raw_base64"]) == raw_payload
+
+    cleared = client.delete("/api/history")
+    assert cleared.status_code == 200
+    hist = client.get("/api/history").get_json()
+    assert hist["total"] == 0

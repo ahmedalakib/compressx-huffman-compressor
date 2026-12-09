@@ -22,6 +22,24 @@
         return symbol;
     }
 
+    function highlightSymbolPath(symbol) {
+        if (!nodeSelection || !linkSelection) return;
+        if (symbol == null) {
+            updateTreeHighlights();
+            return;
+        }
+        const targetNode = nodeSelection.data().find((d) => d.data.symbol === symbol);
+        if (!targetNode) return;
+        const pathNodes = new Set(targetNode.ancestors().map((d) => d.data.order));
+        nodeSelection.select("circle").transition().duration(120)
+            .attr("stroke", (d) => (pathNodes.has(d.data.order) ? "#fbbf24" : "#5b6ea8"))
+            .attr("stroke-width", (d) => (pathNodes.has(d.data.order) ? 3.8 : 2));
+        linkSelection.transition().duration(120)
+            .attr("stroke", (d) => (pathNodes.has(d.target.data.order) && pathNodes.has(d.source.data.order) ? "#fbbf24" : "#21c9c3"))
+            .attr("stroke-opacity", (d) => (pathNodes.has(d.target.data.order) && pathNodes.has(d.source.data.order) ? 1 : 0.2))
+            .attr("stroke-width", (d) => (pathNodes.has(d.target.data.order) && pathNodes.has(d.source.data.order) ? 3.4 : 1.6));
+    }
+
     function renderCodesTable(codeMap) {
         const container = document.getElementById("viz-codes-table");
         if (!container) return;
@@ -31,9 +49,14 @@
             return;
         }
         const rows = entries
-            .map(([sym, code]) => `<tr><td>${escapeHtml(sym === " " ? "Space (␣)" : sym === "\n" ? "Newline (↵)" : sym)}</td><td><span class="code-pill">${escapeHtml(code)}</span></td><td>${code.length} bits</td></tr>`)
+            .map(([sym, code], idx) => `<tr data-sym-idx="${idx}" style="cursor:pointer;"><td>${escapeHtml(sym === " " ? "Space (␣)" : sym === "\n" ? "Newline (↵)" : sym)}</td><td><span class="code-pill">${escapeHtml(code)}</span></td><td>${code.length} bits</td></tr>`)
             .join("");
         container.innerHTML = `<table><thead><tr><th>Symbol</th><th>Huffman Code</th><th>Length</th></tr></thead><tbody>${rows}</tbody></table>`;
+        container.querySelectorAll("tbody tr").forEach((tr) => {
+            const sym = entries[Number(tr.getAttribute("data-sym-idx"))][0];
+            tr.addEventListener("mouseenter", () => highlightSymbolPath(sym));
+            tr.addEventListener("mouseleave", () => highlightSymbolPath(null));
+        });
     }
 
     function renderTree(root) {
@@ -87,13 +110,13 @@
             .data(hierarchy.links())
             .join("text")
             .attr("class", "edge")
-            .attr("x", (d) => (d.source.x + d.target.x) / 2 + (d.target === d.source.right ? 9 : -9))
+            .attr("x", (d) => (d.source.x + d.target.x) / 2 + (d.target.data === d.source.data.right ? 9 : -9))
             .attr("y", (d) => (d.source.y + d.target.y) / 2)
             .attr("fill", "#cbd5f5")
             .attr("font-size", "12px")
             .attr("font-family", "JetBrains Mono, monospace")
             .attr("text-anchor", "middle")
-            .text((d) => (d.target === d.source.right ? "1" : "0"));
+            .text((d) => (d.target.data === d.source.data.right ? "1" : "0"));
 
         nodeSelection = g.selectAll("g.node")
             .data(hierarchy.descendants())

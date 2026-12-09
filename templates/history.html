@@ -14,7 +14,10 @@
     <section class="panel">
         <div class="table-toolbar">
             <input id="history-search" type="search" placeholder="Filter by filename…" aria-label="Filter history by filename">
-            <span id="history-count" class="badge badge-neutral">Loading…</span>
+            <div class="playback">
+                <span id="history-count" class="badge badge-neutral">Loading…</span>
+                <button id="clear-history-btn" class="btn-sm danger" type="button">Clear History</button>
+            </div>
         </div>
         <div id="history-table" class="empty-state">Loading history…</div>
         <div id="history-pagination" class="pagination" hidden>

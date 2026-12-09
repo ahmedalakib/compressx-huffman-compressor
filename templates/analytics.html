@@ -20,10 +20,27 @@
 
     <section class="panel">
         <div class="panel-header">
-            <h2>Payload vs Original Size (Recent Jobs)</h2>
+            <h2>Compression Ratio Over Time</h2>
             <span class="badge badge-accent">Lower ratio = better compression</span>
         </div>
+        <div id="analytics-trend-chart" class="empty-state">Loading trend chart…</div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Payload vs Original Size (Recent Jobs)</h2>
+        </div>
         <div id="analytics-chart" class="empty-state">Loading chart…</div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header">
+            <h2>Symbol Frequency Histogram</h2>
+            <div class="playback" style="max-width:340px;width:100%;">
+                <input id="histogram-input" type="text" value="BANANA" placeholder="Type text to plot frequencies…" aria-label="Text for symbol frequency histogram" style="margin:0;">
+            </div>
+        </div>
+        <div id="analytics-histogram" class="empty-state">Loading histogram…</div>
     </section>
 
     <section class="panel">

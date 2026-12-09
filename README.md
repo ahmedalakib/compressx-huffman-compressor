@@ -1,429 +1,121 @@
 # CompressX
 
-CompressX is a browser-based lossless text compression application that demonstrates Huffman coding as a complete data structures and algorithms project.
+CompressX is a browser-based lossless compression application built with Python and Flask that demonstrates deterministic Huffman coding, interactive tree visualization, and a custom binary container format (`.cxh`).
 
-Users can enter or upload text, inspect Unicode character frequencies, use a custom Min-Heap to build a deterministic Huffman tree, view generated codewords, encode text into bits, decode the result, compare compression measurements, and download an independent `.cxh` container.
+No `heapq` or third-party Huffman library is used—the binary Min-Heap, tree builder, encoder, decoder, and `.cxh` container are implemented from scratch.
 
-## Main Features
+## Features
 
-- Custom binary Min-Heap implementation
-- Deterministic greedy Huffman tree construction
-- Prefix-free code generation
-- Exact encoding and decoding round trips
-- Unicode code-point support for English, Bangla, emoji, whitespace, and punctuation
-- Empty-input and one-symbol-input handling
-- Character frequency and Huffman code tables
-- D3.js Huffman tree visualization
-- Merge-step playback controls
-- Versioned `.cxh` binary container
-- CRC32 container integrity validation
-- Independent `.cxh` decompression
-- Payload-only and complete-file metrics
-- SQLite compression history
-- Responsive, keyboard-accessible dark interface
+- **Custom Binary Min-Heap**: Deterministic greedy tree construction with monotonic tie-breaking.
+- **Unicode & Raw Bytes Support**: Exact round-trip compression for ASCII, Bangla, accented text, emoji, and arbitrary binary files.
+- **Compact `.cxh` v2 Container**: 9-byte fixed prefix with LEB128 varints and CRC32 integrity verification (backward-compatible with v1 `.cxh` files).
+- **Information Theory & Benchmarks**: Calculates Shannon entropy, average bits per symbol, Huffman efficiency %, and compares output sizes against `zlib` and `gzip`.
+- **Interactive D3.js Tree Visualizer**: Step-by-step merge playback, zoom/pan, node tooltips, and hover-to-highlight codeword paths (works 100% offline with local D3.js and local fonts).
+- **Analytics & History**: Compression ratio trend chart, symbol frequency histogram, SQLite history with search, pagination, individual delete, clear-all, and automatic cleanup of old `.cxh` files.
+- **Responsive Dark UI**: Designed for both desktop and mobile (`375px+`) viewports.
 
-## Technology Stack
+## Screenshots
 
-| Area | Technology |
-|---|---|
-| Backend | Python 3.11+, Flask |
-| Algorithm | Custom Huffman coding engine |
-| Priority queue | Custom binary Min-Heap |
-| Frontend | HTML5, CSS3, vanilla JavaScript |
-| Tree visualization | D3.js loaded from a CDN |
-| Database | SQLite |
-| Testing | pytest |
+Place application screenshots in [`screenshots/`](screenshots/):
 
-No React, Node.js backend, `heapq`, or third-party Huffman library is used.
+- `screenshots/compressor.png` — Compressor workspace with entropy, zlib/gzip comparison, and `.cxh` decompression
+- `screenshots/visualizer.png` — Interactive D3.js Huffman tree with merge playback and path highlighting
+- `screenshots/analytics.png` — Compression ratio trend chart and symbol frequency histogram
 
-## Quick Start on Windows
+## How Huffman Coding Works
 
-The easiest way to run the application is:
+1. **Frequency Analysis**: Counts occurrences of each Unicode code point (or raw byte) in $O(n)$ time.
+2. **Min-Heap Tree Construction**: Inserts one leaf per unique symbol into a custom binary Min-Heap and repeatedly extracts and merges the two lowest-frequency nodes in $O(k \log k)$ time.
+3. **Prefix-Free Code Generation**: Assigns `0` for left edges and `1` for right edges (`0` for single-symbol inputs).
+4. **Encoding & Packaging**: Encodes the input into a prefix-free bitstream, packs bits MSB-first into bytes, and writes the `.cxh` header with CRC32 verification.
 
-1. Install Python 3.11 or newer.
-2. Open the CompressX project folder.
-3. Double-click `run.bat`.
+## `.cxh` Container Format Specification
 
-The launcher will:
+CompressX defaults to **Format Version 2** while retaining full decoding support for **Version 1**.
 
-- Create `.venv` if it does not already exist.
-- Install dependencies from `requirements.txt`.
-- Start the Flask development server.
-- Open `http://127.0.0.1:5000` in the default browser.
+### Version 2 (Compact Varint Format)
 
-Close the terminal window or press `Ctrl+C` to stop the server.
+| Field | Size | Description |
+|---|---|---|
+| Magic | 3 bytes | ASCII `CXH` signature |
+| Version | 1 byte | `2` |
+| Flags | 1 byte | `1` = UTF-8 text, `2` = raw binary bytes |
+| CRC32 | 4 bytes | Big-endian CRC32 checksum over header (with zeroed checksum) + body |
+| Symbol Count | Varint | Number of unique symbols |
+| Original Count | Varint | Number of original code points or bytes |
+| Payload Bit Length | Varint | Exact number of meaningful bits in the payload |
+| Frequency Table | Varint + bytes | `[symbol_len (varint), symbol_bytes, frequency (varint)]` per symbol |
+| Packed Payload | Variable | MSB-first packed Huffman bitstream (`ceil(bit_len / 8)` bytes) |
 
-## Manual Windows Setup
+### Version 1 (Legacy Fixed-Width Format)
 
-Run the following in PowerShell:
+Uses a 34-byte big-endian fixed header (`>3sBBIQIQBI`) followed by 2-byte symbol lengths and 64-bit frequencies. `parse_cxh()` automatically detects and decodes both v1 and v2 containers.
 
-```powershell
-cd "D:\2024-3-50-024 Ahmed Al Akib"
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-python app.py
-```
+## Setup & Run
 
-If PowerShell prevents virtual environment activation, use:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-## Manual Setup on Linux or macOS
+### Local (Windows / macOS / Linux)
 
 ```bash
-cd /path/to/CompressX
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
+git clone <your-repo-url>
+cd compressx
+python -m venv .venv
+
+# Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# macOS / Linux:
+# source .venv/bin/activate
+
 pip install -r requirements.txt
 python app.py
 ```
 
-The server runs at:
+Open `http://127.0.0.1:5000` in your browser.
 
-```text
-http://127.0.0.1:5000
+On Windows, you can also double-click `run.bat`.
+
+### Docker
+
+```bash
+docker build -t compressx .
+docker run -p 5000:5000 -e SECRET_KEY=change-me compressx
 ```
 
-## Web Pages
+## Running Tests
 
-| URL | Purpose |
-|---|---|
-| `/` | Landing page |
-| `/dashboard` | Compression totals and recent activity |
-| `/compressor` | Text entry, file upload, encoding, download, and decompression |
-| `/visualizer` | D3.js Huffman tree and merge playback |
-| `/analytics` | Payload and complete-file metrics |
-| `/history` | Paginated SQLite compression history |
-| `/documentation` | Algorithm, format, and complexity reference |
-| `/health` | JSON server health check |
-
-## Basic Usage
-
-1. Open the Compressor page.
-2. Enter text or upload a UTF-8 `.txt` file.
-3. Select **Analyze** to inspect frequencies and generated codes.
-4. Select **Compress & Encode** to create a complete `.cxh` file.
-5. Download the generated file.
-6. Use **Upload .cxh** to independently restore the original text.
-
-The decoded text is compared with the original input for exact round-trip validation.
+```bash
+pytest -q
+```
 
 ## Project Structure
 
 ```text
 .
-|-- app.py                  Flask application factory and development entry point
-|-- config.py               Application and environment settings
-|-- database.py             SQLite connection and schema initialization
-|-- requirements.txt        Python dependencies
-|-- run.bat                 One-click Windows launcher
-|-- huffman/
-|   |-- __init__.py         Public Huffman package exports
-|   |-- frequency.py        Unicode code-point frequency counting
-|   |-- min_heap.py         Custom Node and binary Min-Heap
-|   |-- tree.py             Greedy Huffman tree construction
-|   |-- codes.py            Prefix-free code generation
-|   |-- encoder.py          Text-to-bitstring encoding
-|   |-- decoder.py          Strict bitstring decoding
-|   |-- analyzer.py         Analysis results and payload metrics
-|   `-- container.py        Versioned .cxh container
-|-- routes/
-|   |-- main.py             Web-page routes
-|   |-- compression.py      Analyze, upload, compress, and visualize APIs
-|   `-- files.py            Decompression, download, and history APIs
-|-- templates/              Flask HTML templates
-|-- static/
-|   |-- css/style.css       Responsive application styling
-|   `-- js/                 Browser interactions and D3 visualization
-|-- instance/
-|   |-- compressx.sqlite    SQLite database
-|   `-- compressed/         Generated .cxh download storage
-`-- tests/                  pytest unit and integration tests
+├── .github/workflows/ci.yml   GitHub Actions pytest CI
+├── app.py                     Flask application factory
+├── config.py                  Environment & security configuration
+├── database.py                SQLite schema & connection helper
+├── Dockerfile                 Container image definition
+├── LICENSE                    MIT License
+├── requirements.txt           Python dependencies
+├── huffman/
+│   ├── analyzer.py            Entropy, efficiency, zlib/gzip benchmarks
+│   ├── codes.py               Prefix-free code generation & validation
+│   ├── container.py           .cxh v2 & v1 pack/unpack with CRC32
+│   ├── decoder.py             Strict Huffman bitstream decoder
+│   ├── encoder.py             Text-to-bitstream encoder
+│   ├── frequency.py           Symbol frequency counter
+│   ├── min_heap.py            Custom Node & binary Min-Heap (no heapq)
+│   └── tree.py                Deterministic Huffman tree builder
+├── routes/
+│   ├── compression.py         /api/analyze, /api/compress, /api/compress-file, /api/visualize, /api/upload
+│   ├── files.py               /api/decompress, /api/download, /api/history
+│   └── main.py                Web page routes
+├── static/
+│   ├── css/                   fonts.css and responsive dark theme style.css
+│   ├── fonts/                 Local Inter & JetBrains Mono .woff2 fonts
+│   ├── js/                    app.js, compressor.js, visualizer.js, analytics.js
+│   └── vendor/                Local d3.min.js
+├── templates/                 Jinja2 HTML templates
+├── screenshots/               App screenshots
+└── tests/                     pytest unit & integration tests
 ```
-
-## Huffman Implementation
-
-1. Count Unicode Python code points.
-2. Create one leaf node for every unique symbol.
-3. Insert leaves into a custom binary Min-Heap.
-4. Repeatedly extract the two minimum-frequency nodes.
-5. Merge the nodes into a parent node.
-6. Attach the first node as left and the second as right.
-7. Repeat until one root remains.
-8. Traverse left with `0` and right with `1`.
-9. Assign `0` as the code for a one-symbol input.
-10. Encode and decode strictly using the generated prefix-free codes.
-
-Equal-frequency leaves use a monotonic order field for deterministic tree construction.
-
-### Complexity
-
-| Operation | Complexity |
-|---|---|
-| Frequency counting | O(n) average |
-| Heap construction | O(k log k) with repeated insertion |
-| Tree merging | O(k log k) |
-| Code generation | O(k) nodes |
-| Encoding | O(n + payload bits) |
-| Decoding | O(payload bits) |
-| Memory | O(k) tree/codes plus input and output buffers |
-
-Here, `n` is the number of input symbols and `k` is the number of unique symbols.
-
-## Unicode Behavior
-
-The implementation counts Python Unicode code points, not grapheme clusters. A symbol such as a combined emoji sequence may therefore contain multiple code points.
-
-The application supports UTF-8 text, including:
-
-- ASCII
-- Newlines and whitespace
-- Bangla text
-- Emoji
-- Punctuation
-
-## Compression Metrics
-
-Original size is calculated as:
-
-```text
-UTF-8 byte count × 8
-```
-
-The payload size is:
-
-```text
-sum(symbol frequency × symbol code length)
-```
-
-CompressX displays these measurements separately:
-
-- Payload-only ratio
-- Complete `.cxh` file ratio
-- Payload space saved
-- Complete-file space saved
-
-Payload bits are never presented as the complete-file size. Empty input is reported as `N/A` rather than dividing by zero.
-
-## `.cxh` Container Format
-
-The container format has format version 1 and uses big-endian binary fields.
-
-| Field | Description |
-|---|---|
-| Magic | 3-byte `CXH` signature |
-| Version | Unsigned 8-bit format version |
-| Flags | UTF-8 and format settings |
-| Symbol count | Number of unique symbols |
-| Original symbol count | Number of decoded Unicode code points |
-| Frequency count | Number of frequency entries |
-| Payload bit length | Exact meaningful payload length |
-| Padding count | Padding bits in the final packed byte |
-| CRC32 | Integrity checksum |
-| Frequency table | UTF-8 symbol lengths, symbols, and 64-bit frequencies |
-| Packed payload | Huffman bits packed MSB-first |
-
-The parser validates:
-
-- Magic signature
-- Format version
-- Encoding flags
-- Header and table lengths
-- Frequency counts
-- Symbol uniqueness
-- Padding
-- Payload size
-- CRC32 checksum
-- Decoder completeness
-
-Corrupt headers, unsupported versions, invalid signatures, malformed metadata, truncated payloads, and invalid padding are rejected.
-
-## JSON APIs
-
-### Analyze text
-
-```text
-POST /api/analyze
-Content-Type: application/json
-
-{"text":"BANANA"}
-```
-
-### Compress text
-
-```text
-POST /api/compress
-Content-Type: application/json
-
-{"text":"BANANA","filename":"demo.txt"}
-```
-
-The response contains frequencies, codes, encoded bits, decoded text, payload metrics, complete-container metrics, round-trip status, and a download URL.
-
-### Visualize text
-
-```text
-POST /api/visualize
-Content-Type: application/json
-
-{"text":"BANANA"}
-```
-
-This response contains the full tree and ordered merge events.
-
-### Upload text
-
-```text
-POST /api/upload
-Content-Type: multipart/form-data
-
-file=<UTF-8 .txt file>
-```
-
-### Decompress `.cxh`
-
-```text
-POST /api/decompress
-Content-Type: multipart/form-data
-
-file=<.cxh file>
-```
-
-### Download generated file
-
-```text
-GET /api/download/<generated-storage-key>
-```
-
-### Read history
-
-```text
-GET /api/history?page=1&per_page=20
-```
-
-### Delete history entry
-
-```text
-DELETE /api/history/<history-id>
-```
-
-## PowerShell API Examples
-
-Compress text:
-
-```powershell
-$body = @{
-    text = "BANANA"
-    filename = "demo.txt"
-} | ConvertTo-Json
-
-Invoke-RestMethod `
-    -Method Post `
-    -Uri "http://127.0.0.1:5000/api/compress" `
-    -ContentType "application/json" `
-    -Body $body
-```
-
-Read history:
-
-```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:5000/api/history"
-```
-
-Check health:
-
-```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:5000/health"
-```
-
-## Tests
-
-Run the complete test suite:
-
-```powershell
-pytest -q
-```
-
-The test suite covers:
-
-- Frequency counting
-- Custom Min-Heap operations
-- Deterministic trees
-- Empty, single-symbol, and equal-frequency inputs
-- Whitespace and newline preservation
-- Bangla and emoji round trips
-- Invalid binary characters
-- Truncated bitstreams
-- `.cxh` round trips
-- Corrupt and truncated containers
-- Flask routes
-- Download and independent decompression
-- Invalid `.txt` uploads
-
-The verified suite contains 32 passing tests.
-
-## Database
-
-SQLite history is stored at:
-
-```text
-instance/compressx.sqlite
-```
-
-Generated `.cxh` files are stored in:
-
-```text
-instance/compressed/
-```
-
-The database and download folders are initialized automatically by the Flask application.
-
-## File Limits
-
-- Maximum request size is configured in `config.py`.
-- Text payloads are limited by `MAX_CONTENT_LENGTH`.
-- `.cxh` container text is limited to 10 MiB in the container implementation.
-- `.txt` uploads must contain valid UTF-8.
-- `.cxh` uploads must use the `.cxh` extension and valid container structure.
-
-## Security and Deployment Notes
-
-- Uploads are validated by extension and server-side content decoding.
-- `.cxh` downloads use generated storage names.
-- Browser history can be deleted through the API.
-- The Flask development server is intended for local development and demonstrations.
-- Use a production WSGI server and HTTPS for public deployment.
-- Set `SECRET_KEY` through the environment for non-development use.
-
-## Troubleshooting
-
-### Port 5000 is already in use
-
-Stop another process using port 5000 or change the `port` value in `app.py`.
-
-### Python is not recognized
-
-Install Python 3.11 or newer and enable **Add Python to PATH**. The Windows launcher requires either `python` or `py`.
-
-### Virtual environment activation is blocked
-
-Use:
-
-```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\.venv\Scripts\Activate.ps1
-```
-
-### D3.js does not render
-
-The visualizer loads D3.js from a CDN. Check the browser's internet connection and confirm that CDN scripts are allowed.
-
-### Browser shows a stale page
-
-Refresh with `Ctrl+F5`, or clear the browser cache for the local site.

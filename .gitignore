@@ -1,10 +1,7 @@
 .venv/
 __pycache__/
-*.py[cod]
+*.pyc
 .pytest_cache/
-.coverage
-instance/compressx.sqlite
-instance/compressed/*.cxh
-uploads/
-temp/
-
+instance/
+.DS_Store
+Thumbs.db

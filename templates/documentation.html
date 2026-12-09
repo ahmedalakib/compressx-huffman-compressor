@@ -25,25 +25,24 @@
         </section>
 
         <section class="panel docs-full">
-            <h2>3. Binary <code>.cxh</code> Container Format</h2>
-            <p>Every compressed file is self-describing and verified with a CRC32 checksum over the header metadata and packed payload.</p>
+            <h2>3. Binary <code>.cxh</code> Container Format (v2 Compact &amp; v1 Legacy)</h2>
+            <p>Version 2 uses a 9-byte fixed prefix with LEB128 variable-length integers for counts and frequencies, reducing small-file overhead by ~65% while remaining backward-compatible with v1 files.</p>
             <div class="scroll-table" style="margin-top: 14px;">
                 <table>
                     <thead>
                         <tr>
                             <th>Field</th>
-                            <th>Size</th>
+                            <th>Size (v2)</th>
                             <th>Description</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr><td>Magic</td><td>3 bytes</td><td>ASCII <code>CXH</code> signature</td></tr>
-                        <tr><td>Version &amp; Flags</td><td>2 bytes</td><td>Format version (<code>1</code>) and UTF-8 encoding flags</td></tr>
-                        <tr><td>Symbol Counts</td><td>8 bytes</td><td>Unique symbol count &amp; original code-point length</td></tr>
-                        <tr><td>Frequency Table</td><td>Variable</td><td>UTF-8 code point + occurrence count pairs for tree reconstruction</td></tr>
-                        <tr><td>Bit Length &amp; Padding</td><td>5 bytes</td><td>Exact payload bit count and trailing zero-padding bits (0–7)</td></tr>
-                        <tr><td>CRC32 Checksum</td><td>4 bytes</td><td>Integrity verification rejecting truncated or tampered files</td></tr>
-                        <tr><td>Packed Payload</td><td>Variable</td><td>MSB-first packed Huffman bitstream</td></tr>
+                        <tr><td>Version &amp; Flags</td><td>2 bytes</td><td>Format version (<code>2</code>) and encoding flags (<code>1</code> = UTF-8, <code>2</code> = raw bytes)</td></tr>
+                        <tr><td>CRC32 Checksum</td><td>4 bytes</td><td>Big-endian integrity checksum over header and body</td></tr>
+                        <tr><td>Counts &amp; Bit Length</td><td>Varints</td><td>Unique symbol count, original symbol count, and exact payload bit length</td></tr>
+                        <tr><td>Frequency Table</td><td>Varints + UTF-8</td><td>Compact symbol length, symbol bytes, and occurrence frequency per entry</td></tr>
+                        <tr><td>Packed Payload</td><td>Variable</td><td>MSB-first packed Huffman bitstream (padding derived from bit length)</td></tr>
                     </tbody>
                 </table>
             </div>

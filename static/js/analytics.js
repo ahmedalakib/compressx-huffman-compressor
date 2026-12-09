@@ -105,6 +105,59 @@
                 }).join("")}</div>`;
             }
         }
+
+        const trendEl = document.getElementById("analytics-trend-chart");
+        if (trendEl) {
+            const points = jobs.slice().reverse().filter((r) => r.payload_ratio != null);
+            if (points.length < 2) {
+                trendEl.innerHTML = '<div class="empty-state">Run at least 2 compression jobs to view the trend line.</div>';
+            } else {
+                const w = 720;
+                const h = 190;
+                const pad = 28;
+                const maxVal = Math.max(100, ...points.map((p) => p.payload_ratio));
+                const coords = points.map((p, i) => {
+                    const x = pad + (i / (points.length - 1)) * (w - pad * 2);
+                    const y = h - pad - (p.payload_ratio / maxVal) * (h - pad * 2);
+                    return { x, y, label: p.original_filename, val: p.payload_ratio };
+                });
+                const polyline = coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+                const dots = coords.map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="#21c9c3"><title>${esc(c.label)}: ${c.val}%</title></circle>`).join("");
+                trendEl.innerHTML = `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:auto;display:block;">
+                    <line x1="${pad}" y1="${h - pad}" x2="${w - pad}" y2="${h - pad}" stroke="rgba(148,163,219,0.22)" />
+                    <line x1="${pad}" y1="${pad}" x2="${pad}" y2="${h - pad}" stroke="rgba(148,163,219,0.22)" />
+                    <polyline fill="none" stroke="#7667f5" stroke-width="2.5" points="${polyline}" />
+                    ${dots}
+                </svg>`;
+            }
+        }
+    }
+
+    async function renderHistogram(text) {
+        const histEl = document.getElementById("analytics-histogram");
+        if (!histEl) return;
+        const res = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: text || "" }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const entries = Object.entries(data.frequency || {}).sort((a, b) => b[1] - a[1]).slice(0, 16);
+        if (!entries.length) {
+            histEl.innerHTML = '<div class="empty-state">Enter text above to plot symbol frequencies.</div>';
+            return;
+        }
+        const maxFreq = entries[0][1];
+        histEl.innerHTML = `<div class="chart-list">${entries.map(([sym, freq]) => {
+            const pct = Math.max(4, Math.round((freq / maxFreq) * 100));
+            const label = sym === " " ? "Space" : sym === "\n" ? "Newline" : sym;
+            return `<div class="chart-row">
+                <span class="chart-label">${esc(label)}</span>
+                <div class="chart-track"><div class="chart-fill" style="width:${pct}%"></div></div>
+                <span class="chart-value">${freq}</span>
+            </div>`;
+        }).join("")}</div>`;
     }
 
     function wireDeleteButtons(root) {
@@ -182,6 +235,31 @@
     const nextBtn = document.getElementById("history-next");
     if (prevBtn) prevBtn.addEventListener("click", () => { if (currentPage > 1) loadAll(currentPage - 1); });
     if (nextBtn) nextBtn.addEventListener("click", () => loadAll(currentPage + 1));
+
+    const clearHistoryBtn = document.getElementById("clear-history-btn");
+    if (clearHistoryBtn) {
+        clearHistoryBtn.addEventListener("click", async () => {
+            const response = await fetch("/api/history", { method: "DELETE" });
+            if (response.ok) {
+                if (window.CompressX) window.CompressX.toast("All history cleared", "success");
+                const histInput = document.getElementById("histogram-input");
+    if (histInput) {
+        histInput.addEventListener("input", () => renderHistogram(histInput.value));
+        renderHistogram(histInput.value);
+    }
+
+    await loadAll(1);
+            } else if (window.CompressX) {
+                window.CompressX.toast("Failed to clear history", "error");
+            }
+        });
+    }
+
+    const histInput = document.getElementById("histogram-input");
+    if (histInput) {
+        histInput.addEventListener("input", () => renderHistogram(histInput.value));
+        renderHistogram(histInput.value);
+    }
 
     await loadAll(1);
 })();

@@ -75,6 +75,19 @@
         document.getElementById("container-size").textContent =
             data.container_bits == null ? "Not generated" : `${data.container_bits} bits (${data.container_bytes} B)`;
 
+        const entropyEl = document.getElementById("entropy-metric");
+        const avgBitsEl = document.getElementById("avg-bits-metric");
+        const effEl = document.getElementById("efficiency-metric");
+        const zlibEl = document.getElementById("zlib-gzip-metric");
+        if (entropyEl) entropyEl.textContent = data.shannon_entropy != null ? `${data.shannon_entropy} b/sym` : "—";
+        if (avgBitsEl) avgBitsEl.textContent = data.avg_bits_per_symbol != null ? `${data.avg_bits_per_symbol} b/sym` : "—";
+        if (effEl) effEl.textContent = data.efficiency_percent != null ? `${data.efficiency_percent}%` : "—";
+        if (zlibEl) {
+            zlibEl.textContent = data.zlib_bytes != null
+                ? `${data.zlib_bytes} B / ${data.gzip_bytes} B`
+                : "—";
+        }
+
         if (data.space_saved_payload_percent != null) {
             const saved = data.space_saved_payload_percent;
             savingsBadge.textContent = saved >= 0 ? `${saved}% payload saved` : `${Math.abs(saved)}% expansion`;
@@ -87,9 +100,22 @@
         document.getElementById("frequency-table").innerHTML = renderFrequencyTable(data.frequency || {});
         document.getElementById("code-table").innerHTML = renderCodeTable(data.codes || {});
 
-        encodedOutput.value = data.encoded_bits || "";
-        copyBitsBtn.disabled = !data.encoded_bits;
+        const fullBits = data.encoded_bits || "";
+        copyBitsBtn.disabled = !fullBits;
         document.getElementById("bit-length").textContent = `(${data.payload_bits} bits)`;
+        if (!fullBits) {
+            encodedOutput.value = "";
+        } else {
+            const start = performance.now();
+            const duration = 320;
+            const stepAnim = (now) => {
+                const progress = Math.min(1, (now - start) / duration);
+                const count = Math.max(1, Math.floor(progress * fullBits.length));
+                encodedOutput.value = fullBits.slice(0, count);
+                if (progress < 1) requestAnimationFrame(stepAnim);
+            };
+            requestAnimationFrame(stepAnim);
+        }
 
         const decodeBox = document.getElementById("decode-result");
         if (data.round_trip_valid) {
@@ -161,6 +187,31 @@
             const response = await fetch("/api/decompress", { method: "POST", body: form });
             const data = await response.json();
             if (!response.ok) throw new Error(data.error || "Decompression failed");
+
+            if (data.is_raw_bytes) {
+                const binary = atob(data.raw_base64 || "");
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+                result.innerHTML = `
+                    <div class="output-box">
+                        <div class="panel-header" style="margin-bottom: 6px;">
+                            <span class="badge badge-success">Valid CXH binary file (${data.original_bytes} B restored)</span>
+                            <button id="download-raw-restored-btn" class="btn-sm secondary" type="button">Download Restored File</button>
+                        </div>
+                        <p style="margin:0;color:var(--text-muted);font-size:0.86rem;">Raw binary payload verified with CRC32.</p>
+                    </div>`;
+                document.getElementById("download-raw-restored-btn").addEventListener("click", () => {
+                    const blob = new Blob([bytes], { type: "application/octet-stream" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = file.name.replace(/\.cxh$/i, "") || "restored.bin";
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+                if (window.CompressX) window.CompressX.toast(`Restored ${file.name}`, "success");
+                return;
+            }
 
             result.innerHTML = `
                 <div class="output-box">
@@ -255,6 +306,37 @@
 
     wireDropzone("txt-dropzone", "text-upload", handleTxtFile);
     wireDropzone("cxh-dropzone", "cxh-upload", handleCxhFile);
+
+    const rawFileInput = document.getElementById("raw-file-upload");
+    if (rawFileInput) {
+        rawFileInput.addEventListener("change", async (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+            const form = new FormData();
+            form.append("file", file);
+            setStatus(`Compressing ${file.name} as raw bytes…`);
+            try {
+                const response = await fetch("/api/compress-file", { method: "POST", body: form });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || "File compression failed");
+                document.getElementById("original-size").textContent = `${data.original_bits} bits (${data.original_bytes} B)`;
+                document.getElementById("payload-size").textContent = `${data.payload_bits} bits`;
+                document.getElementById("container-size").textContent = `${data.container_bits} bits (${data.container_bytes} B)`;
+                const zlibEl = document.getElementById("zlib-gzip-metric");
+                if (zlibEl) zlibEl.textContent = `${data.zlib_bytes} B / ${data.gzip_bytes} B`;
+                if (data.download_url) {
+                    downloadLink.hidden = false;
+                    downloadLink.href = data.download_url;
+                }
+                setStatus(`Compressed ${file.name} (${data.original_bytes} B → ${data.container_bytes} B .cxh).`);
+                if (window.CompressX) window.CompressX.toast("Raw file compressed to .cxh", "success");
+            } catch (error) {
+                setStatus(error.message, true);
+            } finally {
+                rawFileInput.value = "";
+            }
+        });
+    }
 
     updateCounter();
 })();

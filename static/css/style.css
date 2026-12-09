@@ -880,6 +880,13 @@ input[type="file"] {
     background: rgba(7, 11, 22, 0.45);
 }
 
+.full-table {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: rgba(7, 11, 22, 0.45);
+}
+
 table {
     width: 100%;
     border-collapse: collapse;
@@ -1273,5 +1280,26 @@ tbody tr:last-child td {
     .hero,
     .page {
         padding: 32px 0 52px;
+    }
+}
+
+@media (max-width: 480px) {
+    .panel,
+    .metric,
+    .feature-card {
+        padding: 16px;
+    }
+
+    .showcase-codes,
+    .result-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .table-toolbar input[type="search"] {
+        max-width: 100%;
+    }
+
+    .tree-canvas {
+        min-height: 360px;
     }
 }

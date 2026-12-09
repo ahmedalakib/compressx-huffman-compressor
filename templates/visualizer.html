@@ -59,13 +59,13 @@
         <div class="panel-header">
             <h2>Generated Prefix-Free Codes</h2>
         </div>
-        <div id="viz-codes-table" class="scroll-table">
+        <div id="viz-codes-table" class="full-table">
             <div class="empty-state">Build a tree to inspect generated codes.</div>
         </div>
     </section>
 </section>
 {% endblock %}
 {% block scripts %}
-<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/d3.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/visualizer.js') }}"></script>
 {% endblock %}

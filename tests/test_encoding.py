@@ -1,3 +1,4 @@
+import random
 import pytest
 
 from huffman.analyzer import analyze_text
@@ -50,4 +51,36 @@ def test_empty_payload_metrics():
     assert result["payload_bits"] == 0
     assert result["payload_ratio_percent"] is None
     assert result["space_saved_payload_percent"] is None
+
+
+def test_random_unicode_round_trips():
+    rng = random.Random(42)
+    alphabet = list("abcABC123 \n\tবাংলাঅআইঈউঊএঐওঔéèêëñç😀🚀✨🎉💡")
+    for _ in range(15):
+        length = rng.randint(10, 120)
+        sample = "".join(rng.choice(alphabet) for _ in range(length))
+        result = analyze_text(sample)
+        assert result["round_trip_valid"]
+        assert result["decoded_text"] == sample
+
+
+def test_large_input_round_trip():
+    large = ("CompressX Huffman বাংলা 😀 " * 2500)
+    result = analyze_text(large)
+    assert result["round_trip_valid"]
+    assert result["decoded_text"] == large
+
+
+def test_entropy_and_zlib_metrics():
+    result = analyze_text("BANANA")
+    assert result["shannon_entropy"] > 1.4
+    assert result["avg_bits_per_symbol"] == 1.5
+    assert 90 <= result["efficiency_percent"] <= 100
+    assert result["zlib_bytes"] > 0
+    assert result["gzip_bytes"] > 0
+
+    single = analyze_text("AAAA")
+    assert single["shannon_entropy"] == 0.0
+    assert single["avg_bits_per_symbol"] == 1.0
+    assert single["efficiency_percent"] == 100.0
 
