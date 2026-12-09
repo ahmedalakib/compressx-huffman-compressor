@@ -132,16 +132,18 @@ code {
     letter-spacing: -0.02em;
 }
 
-.brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: linear-gradient(135deg, rgba(118, 103, 245, 0.28), rgba(33, 201, 195, 0.22));
-    border: 1px solid rgba(33, 201, 195, 0.35);
-    color: var(--accent);
+.brand-logo {
+    width: 42px;
+    height: 42px;
+    display: block;
+    filter: drop-shadow(0 8px 18px rgba(33, 201, 195, 0.16));
+    transition: transform 180ms ease, filter 180ms ease;
+}
+
+.brand:hover .brand-logo,
+.brand:focus-visible .brand-logo {
+    transform: rotate(-3deg) scale(1.06);
+    filter: drop-shadow(0 10px 22px rgba(118, 103, 245, 0.34));
 }
 
 .brand-accent {

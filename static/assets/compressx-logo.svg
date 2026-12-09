@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title description">
+  <title id="title">CompressX logo</title>
+  <desc id="description">A futuristic compression and Huffman tree symbol</desc>
+  <defs>
+    <linearGradient id="tile" x1="12" y1="8" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7667F5"/>
+      <stop offset="0.52" stop-color="#4E74DF"/>
+      <stop offset="1" stop-color="#21C9C3"/>
+    </linearGradient>
+    <linearGradient id="line" x1="22" y1="30" x2="74" y2="72" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E5E1FF"/>
+      <stop offset="0.5" stop-color="#A7F3EE"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect x="5" y="5" width="86" height="86" rx="24" fill="#0B1020" stroke="url(#tile)" stroke-width="3"/>
+  <rect x="12" y="12" width="72" height="72" rx="18" fill="url(#tile)" opacity="0.13"/>
+  <g fill="none" stroke="url(#line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
+    <path d="M32 47h32"/>
+    <path d="M48 30v34"/>
+    <path d="M48 30L30 47"/>
+    <path d="M48 30l18 17"/>
+    <path d="M48 64L30 47"/>
+    <path d="M48 64l18-17"/>
+  </g>
+  <circle cx="48" cy="30" r="7" fill="#7667F5" stroke="#E8E5FF" stroke-width="3"/>
+  <circle cx="30" cy="47" r="6" fill="#21C9C3" stroke="#D7FFFC" stroke-width="2"/>
+  <circle cx="66" cy="47" r="6" fill="#21C9C3" stroke="#D7FFFC" stroke-width="2"/>
+  <circle cx="48" cy="64" r="6" fill="#8E82FF" stroke="#E8E5FF" stroke-width="2"/>
+</svg>
